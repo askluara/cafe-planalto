@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Loja Café Planalto</title>
+</head>
+<body>
+  <h1>Loja Café Planalto</h1>
+  <ul id="catalogo"></ul>
+  <p id="resultado" role="status"></p>
+  <script>
+    const catalogo = document.querySelector('#catalogo');
+    const resultado = document.querySelector('#resultado');
+    const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    async function comprar(produtoId) {
+      try {
+        const resposta = await fetch('/pedidos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ produto_id: produtoId, quantidade: 1 })
+        });
+        if (!resposta.ok) throw new Error();
+        const pedido = await resposta.json();
+        resultado.textContent = 'Pedido ' + pedido.id + ' criado.';
+      } catch {
+        resultado.textContent = 'Não foi possível criar o pedido.';
+      }
+    }
+
+    async function carregar() {
+      try {
+        const resposta = await fetch('/produtos');
+        if (!resposta.ok) throw new Error();
+        for (const produto of await resposta.json()) {
+          const item = document.createElement('li');
+          item.textContent = produto.nome + ' · ' + reais.format(produto.preco) + ' ';
+          const botao = document.createElement('button');
+          botao.textContent = 'Comprar';
+          botao.addEventListener('click', () => comprar(produto.id));
+          item.append(botao);
+          catalogo.append(item);
+        }
+      } catch {
+        resultado.textContent = 'Catálogo indisponível.';
+      }
+    }
+
+    carregar();
+  </script>
+</body>
+</html>

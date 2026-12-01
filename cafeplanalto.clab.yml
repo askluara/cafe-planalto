@@ -2,16 +2,89 @@
 # Laboratório Café Planalto
 name: cafeplanalto
 
+mgmt:
+  network: clab
+  ipv4-subnet: 172.30.0.0/24
+
 topology:
   nodes:
 
     # Servidor Web da matriz
     web:
       kind: linux
-      image: nginx:alpine
+      image: nginx:1.28-alpine
+      binds:
+        - ./web/default.conf:/etc/nginx/conf.d/default.conf:ro
+        - ./web/index.html:/usr/share/nginx/html/index.html:ro
       exec:
-        - ip addr add 172.20.10.20/24 dev eth1
-        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip addr replace 172.20.10.20/24 dev eth1
+        - ip route replace 172.20.0.0/16 via 172.20.10.1
+        - ip route replace 10.0.0.0/30 via 172.20.10.1
+
+    dns:
+      kind: linux
+      image: cafeplanalto/dns:lab
+      binds:
+        - ./dns/Corefile:/etc/coredns/Corefile:ro
+        - ./dns/cafeplanalto.lab:/etc/coredns/cafeplanalto.lab:ro
+      exec:
+        - ip addr replace 172.20.10.10/24 dev eth1
+        - ip route replace 172.20.0.0/16 via 172.20.10.1
+        - ip route replace 10.0.0.0/30 via 172.20.10.1
+
+    api:
+      kind: linux
+      image: cafeplanalto/api:lab
+      env:
+        DATABASE_URL: postgresql://cafe:cafe-lab@172.20.10.22:5432/cafe
+      exec:
+        - ip addr replace 172.20.10.21/24 dev eth1
+        - ip route replace 172.20.0.0/16 via 172.20.10.1
+        - ip route replace 10.0.0.0/30 via 172.20.10.1
+
+    db:
+      kind: linux
+      image: postgres:17-alpine
+      env:
+        POSTGRES_DB: cafe
+        POSTGRES_USER: cafe
+        POSTGRES_PASSWORD: cafe-lab
+      binds:
+        - ./db/init.sql:/docker-entrypoint-initdb.d/01-loja.sql:ro
+      exec:
+        - ip addr replace 172.20.10.22/24 dev eth1
+        - ip route replace 172.20.0.0/16 via 172.20.10.1
+        - ip route replace 10.0.0.0/30 via 172.20.10.1
+
+    zabbix-server:
+      kind: linux
+      image: zabbix/zabbix-server-pgsql:alpine-8.0-latest
+      env:
+        DB_SERVER_HOST: "172.20.99.12"
+        POSTGRES_DB: zabbix
+        POSTGRES_USER: zabbix
+        POSTGRES_PASSWORD: zabbix-lab
+
+    zabbix-web:
+      kind: linux
+      image: zabbix/zabbix-web-nginx-pgsql:alpine-8.0-latest
+      ports:
+        - "127.0.0.1:8080:8080"
+      env:
+        ZBX_SERVER_HOST: "172.20.99.10"
+        DB_SERVER_HOST: "172.20.99.12"
+        POSTGRES_DB: zabbix
+        POSTGRES_USER: zabbix
+        POSTGRES_PASSWORD: zabbix-lab
+        PHP_TZ: America/Sao_Paulo
+
+    zabbix-db:
+      kind: linux
+      image: postgres:18-alpine
+      env:
+        POSTGRES_DB: zabbix
+        POSTGRES_USER: zabbix
+        POSTGRES_PASSWORD: zabbix-lab
 
     # Roteador da matriz
     r-matriz:
@@ -51,10 +124,14 @@ topology:
     # Cliente da filial
     cliente-carga:
       kind: linux
-      image: alpine:3.20
+      image: cafeplanalto/cliente:lab
+      binds:
+        - ./cliente/carga.js:/lab/carga.js:ro
+        - ./cliente/resolv.conf:/etc/resolv.conf:ro
       exec:
         - ip addr replace 172.20.20.20/24 dev eth1
         - ip route replace 172.20.0.0/16 via 172.20.20.1
+        - ip route replace 10.0.0.0/30 via 172.20.20.1
 
   links:
     # WAN entre matriz e filial
@@ -74,3 +151,9 @@ topology:
 
     # Servidor Web conectado à LAN Serviços
     - endpoints: ["web:eth1", "sw-servicos:eth-web"]
+    - endpoints: ["dns:eth1", "sw-servicos:eth-dns"]
+    - endpoints: ["api:eth1", "sw-servicos:eth-api"]
+    - endpoints: ["db:eth1", "sw-servicos:eth-db"]
+    - endpoints: ["zabbix-server:eth1", "sw-gerencia:zbx-server"]
+    - endpoints: ["zabbix-web:eth1", "sw-gerencia:zbx-web"]
+    - endpoints: ["zabbix-db:eth1", "sw-gerencia:zbx-db"]
