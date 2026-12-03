@@ -1,0 +1,138 @@
+{
+  "uid": "cafe-red",
+  "title": "Café Planalto — RED",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Requisições por segundo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "sum(rate(http_requests_total{job=\"loja\",rota=~\"/produtos|/pedidos\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Erros 5xx por segundo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "sum(rate(http_requests_total{job=\"loja\",rota=~\"/produtos|/pedidos\",status=~\"5..\"}[5m])) or (0 * sum(rate(http_requests_total{job=\"loja\",rota=~\"/produtos|/pedidos\"}[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Latência p95 por rota",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, rota) (rate(http_request_duration_seconds_bucket{job=\"loja\",rota=~\"/produtos|/pedidos\"}[5m])))",
+          "legendFormat": "{{rota}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Logs da API — catálogo e pedidos",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "cafe-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "showLogDetails": true,
+        "showTime": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "cafe-loki"
+          },
+          "expr": "{job=\"loja\", service=\"api\"} | json | rota=~\"/produtos|/pedidos\"",
+          "queryType": "range",
+          "maxLines": 100
+        }
+      ]
+    }
+  ]
+}

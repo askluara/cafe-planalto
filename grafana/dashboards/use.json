@@ -1,0 +1,175 @@
+{
+  "uid": "cafe-use",
+  "title": "Café Planalto — USE",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Utilização de CPU",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[5m])))",
+          "legendFormat": "Utilização de CPU"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Utilização de memória",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"})",
+          "legendFormat": "Utilização de memória"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Pressão de CPU — tempo com tarefas esperando",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * rate(node_pressure_cpu_waiting_seconds_total{job=\"node\"}[5m])",
+          "legendFormat": "Pressão de CPU — tempo com tarefas esperando"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pressão de I/O — tempo com tarefas esperando",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * rate(node_pressure_io_waiting_seconds_total{job=\"node\"}[5m])",
+          "legendFormat": "Pressão de I/O — tempo com tarefas esperando"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Erros de leitura do espaço em disco",
+      "description": "Partição raiz. 0 indica leitura bem-sucedida e 1 indica falha ao consultar o sistema de arquivos.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "node_filesystem_device_error{job=\"node\",mountpoint=\"/\"}",
+          "legendFormat": "Erros de leitura do espaço em disco"
+        }
+      ]
+    }
+  ]
+}

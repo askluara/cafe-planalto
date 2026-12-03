@@ -1,0 +1,11 @@
+modules:
+  loja_http:
+    prober: http
+    timeout: 5s
+    http:
+      valid_status_codes: [200]
+      no_follow_redirects: true
+      headers:
+        Host: loja.cafeplanalto.lab
+      fail_if_body_not_matches_regexp:
+        - '"status"\s*:\s*"ok"'

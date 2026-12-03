@@ -1,0 +1,7 @@
+route:
+  receiver: laboratorio
+  group_by: [alertname, job]
+  group_wait: 10s
+
+receivers:
+  - name: laboratorio

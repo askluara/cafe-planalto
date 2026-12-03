@@ -1,0 +1,39 @@
+global:
+  scrape_interval: 15s
+
+rule_files:
+  - /tmp/cafeplanalto-alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - cafeplanalto-alertmanager:9093
+
+scrape_configs:
+  - job_name: loja
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - clab-cafeplanalto-web:80
+
+  - job_name: nginx
+    static_configs:
+      - targets:
+          - cafeplanalto-nginx-exporter:9113
+
+  - job_name: loja-filial
+    metrics_path: /probe
+    params:
+      module: [loja_http]
+    static_configs:
+      - targets:
+          - clab-cafeplanalto-cliente-carga:9115
+        labels:
+          __param_target: http://172.20.10.20/health
+          instance: loja-filial
+
+  - job_name: node
+    static_configs:
+      - targets:
+          - cafeplanalto-node-exporter:9100

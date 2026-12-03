@@ -1,0 +1,74 @@
+{
+  "uid": "cafe-negocio",
+  "title": "Café Planalto — Negócio",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Pedidos por minuto",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "60 * sum(rate(pedidos_criados_total{job=\"loja\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Receita por minuto",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyBRL"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "60 * sum(rate(pedidos_valor_reais_total{job=\"loja\"}[5m]))"
+        }
+      ]
+    }
+  ]
+}

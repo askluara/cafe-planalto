@@ -1,0 +1,71 @@
+zabbix_export:
+  version: '8.0'
+  host_groups:
+    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+      name: Applications
+    - uuid: dc579cd7a1a34222933f24f52a68bcd8
+      name: 'Linux servers'
+  hosts:
+    - host: loja-web
+      name: loja-web
+      groups:
+        - name: Applications
+      httptests:
+        - name: 'Loja  - Health'
+          steps:
+            - name: Health
+              url: 'http://172.20.10.20/health'
+              headers:
+                - name: Host
+                  value: loja.cafeplanalto.lab
+              follow_redirects: 'NO'
+              timeout: 10s
+              required: '"status"\s*:\s*"ok"'
+              status_codes: '200'
+    - host: r-filial
+      name: r-filial
+      templates:
+        - name: 'ICMP Ping'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - ip: 10.0.0.2
+          interface_ref: if1
+    - host: r-filial-snmp
+      name: r-filial-snmp
+      templates:
+        - name: 'Network Generic Device by SNMP'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - type: SNMP
+          ip: 10.0.0.2
+          port: '161'
+          details:
+            community: cafeplanalto-lab
+          interface_ref: if1
+    - host: r-matriz
+      name: r-matriz
+      templates:
+        - name: 'ICMP Ping'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - ip: 127.0.99.1
+          interface_ref: if1
+    - host: zabbix-agent2
+      name: zabbix-agent2
+      templates:
+        - name: 'Linux by Zabbix agent'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - ip: 172.20.99.13
+          interface_ref: if1
+  triggers:
+    - expression: 'last(/loja-web/web.test.fail[Loja  - Health])<>0'
+      name: 'Loja indisponível'
+      priority: HIGH
+      dependencies:
+        - name: 'ICMP Ping: Unavailable by ICMP ping'
+          expression: 'max(/r-matriz/icmpping,#3)=0'

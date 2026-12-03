@@ -12,6 +12,7 @@ flowchart LR
   Gerencia --- ZServer[zabbix-server]
   Gerencia --- ZWeb[zabbix-web]
   Gerencia --- ZDB[zabbix-db]
+  Gerencia --- ZAgent[zabbix-agent2]
   RM --- Servicos[sw-servicos]
   Servicos --- DNS[dns]
   Servicos --- Web[web]
@@ -23,7 +24,7 @@ flowchart LR
 | --- | --- | --- |
 | WAN | `10.0.0.0/30` | r-matriz `.1`, r-filial `.2` |
 | Serviços | `172.20.10.0/24` | gateway `.1`, dns `.10`, web `.20`, api `.21`, db `.22` |
-| Gerência | `172.20.99.0/24` | gateway `.1`, zabbix-server `.10`, zabbix-web `.11`, zabbix-db `.12` |
+| Gerência | `172.20.99.0/24` | gateway `.1`, zabbix-server `.10`, zabbix-web `.11`, zabbix-db `.12`, zabbix-agent2 `.13` |
 | Filial | `172.20.20.0/24` | gateway `.1`, cliente-carga `.20` |
 | Administração fora de banda | `172.30.0.0/24` | eth0 dos contêineres |
 
@@ -88,6 +89,116 @@ sudo nsenter --target "$pid" --net ip route get 10.0.0.2
 ```
 
 Em **Data collection → Hosts**, crie o host `r-filial`, selecione um grupo, adicione uma interface do tipo **Agent** com IP `10.0.0.2` e vincule o template **ICMP Ping**. A interface indica o endereço que o servidor vai sondar. Os itens ICMP são executados pelo servidor e dispensam agente no roteador. Em **Monitoring → Latest data**, filtre por `r-filial` e confira disponibilidade, perda e tempo de resposta.
+
+## Zabbix Agent 2
+
+O Agent 2 roda em um nó dedicado na LAN de Gerência. Ele aceita consultas passivas do Zabbix Server em `172.20.99.13:10050`. Se o laboratório já estiver ativo, exporte o host `r-filial` antes de recriar os contêineres para poder importar sua configuração depois. A exportação do host não inclui o histórico das medições.
+
+Em **Data collection → Hosts → Create host**, use o nome `zabbix-agent2`, o grupo **Linux servers**, o template **Linux by Zabbix agent** e uma interface **Agent** com IP `172.20.99.13` e porta `10050`. Em **Monitoring → Latest data**, filtre por `zabbix-agent2` e confira CPU, memória e sistema de arquivos. Os itens refletem o ambiente que o agente enxerga de dentro do contêiner.
+
+## SNMP na filial
+
+O `r-filial` expõe SNMPv2c no endereço WAN `10.0.0.2:161/UDP`. A comunidade de laboratório `cafeplanalto-lab` permite leitura a partir do Zabbix Server (`172.20.99.10`).
+
+Se o laboratório estiver rodando, exporte os hosts `r-filial` e `zabbix-agent2` antes de executar `make down && make up`. Reimporte os hosts se necessário. A exportação guarda a configuração dos hosts. Para conservar o histórico, preserve o banco do Zabbix antes de recriar os contêineres.
+
+Em **Data collection → Hosts → Create host**, crie `r-filial-snmp` no grupo **Linux servers**. Vincule **Network Generic Device by SNMP**. Em **Interfaces → Add → SNMP**, informe IP `10.0.0.2`, porta `161`, versão **SNMPv2** e comunidade `cafeplanalto-lab`. O host separado permite manter o cadastro ICMP existente, pois o template de rede também inclui itens ICMP.
+
+Em **Monitoring → Latest data**, filtre por `r-filial-snmp` e confirme que o nome do sistema retorna `r-filial`. Depois do ciclo de descoberta, verifique o estado e o tráfego de entrada e saída de `eth1` (WAN) e `eth2` (LAN da filial).
+
+## Cenário web da loja
+
+Em **Data collection → Hosts → Create host**, crie `loja-web` no grupo **Applications**. Mantenha **Monitored by** como **Server**. Salve o host e, na linha dele, clique em **Web → Create web scenario**.
+
+Na aba **Scenario**, use o nome `Loja - Health` e o intervalo `1m`. Na aba **Steps**, adicione uma etapa com os seguintes campos.
+
+| Campo | Valor |
+| --- | --- |
+| Name | `Health` |
+| URL | `http://172.20.10.20/health` |
+| Headers | Nome `Host`, valor `loja.cafeplanalto.lab` |
+| Timeout | `10s` |
+| Required string | `"status"\s*:\s*"ok"` |
+| Required status codes | `200` |
+
+Salve a etapa e depois o cenário. A requisição sai do Zabbix Server pela rede de gerência. Ela usa o IP do Nginx e o cabeçalho da loja, sem depender da resolução do domínio do laboratório nesse contêiner.
+
+Em **Monitoring → Latest data**, filtre pelo host `loja-web`. Confirme o código HTTP `200`, o tempo de resposta e o item de etapa com falha em `0`.
+
+## Gatilho e dependência da loja
+
+Em **Data collection → Hosts**, crie o host `r-matriz` no grupo **Linux servers** com o template **ICMP Ping** e uma interface **Agent** com IP `172.20.99.1`. Em **Monitoring → Latest data**, confirme que o item **ICMP ping** de `r-matriz` mostra `Up (1)`.
+
+Na linha do host `loja-web`, abra **Triggers → Create trigger**. Use o nome **Loja indisponível** e a severidade **High**. Ao lado de **Expression**, clique em **Add** e selecione o item **Failed step of scenario** do host `loja-web`. Escolha a função `last()` e compare o resultado com `<> 0`. O seletor preenche a chave com o nome exato do cenário cadastrado.
+
+Na aba **Dependencies**, clique em **Add** e selecione o gatilho de indisponibilidade por ICMP do host `r-matriz` (**Unavailable by ICMP ping**). Salve e confira se a dependência aparece na lista de gatilhos de `loja-web`. Enquanto o gatilho do gateway estiver em estado **PROBLEM**, novas falhas do cenário não abrem um problema separado para a loja. O Zabbix Server chega à loja pelo roteador da matriz.
+
+## Primeiro teste com o Prometheus
+
+Com o laboratório em execução, suba o Prometheus na rede Docker `clab`. Ele coleta o `/metrics` da loja pelo Nginx e guarda as séries em um volume Docker.
+
+```bash
+sudo docker run -d --name cafeplanalto-prometheus \
+  --network clab -p 127.0.0.1:9090:9090 \
+  --mount "type=bind,source=$PWD/prometheus/prometheus.yml,target=/etc/prometheus/prometheus.yml,readonly" \
+  --mount "type=bind,source=$PWD/prometheus/alerts.yml,target=/tmp/cafeplanalto-alerts.yml,readonly" \
+  --mount type=volume,source=cafeplanalto-prometheus-data,target=/prometheus \
+  prom/prometheus:v3.5.0
+```
+
+Abra `http://127.0.0.1:9090/targets` e confirme que o job `loja` está **UP**. Em **Query**, execute `up{job="loja"}` e confirme o valor `1`. Para iniciar um contêiner já criado e parado, use `sudo docker start cafeplanalto-prometheus`.
+
+### Métricas do Nginx
+
+O exporter lê o `/stub_status` do Nginx pela rede `clab`. Suba o exporter e reinicie o Prometheus para carregar a configuração atualizada. O histórico fica no volume Docker.
+
+```bash
+sudo docker run -d --name cafeplanalto-nginx-exporter --network clab \
+  nginx/nginx-prometheus-exporter:1.4.2 \
+  --nginx.scrape-uri=http://clab-cafeplanalto-web/stub_status
+sudo docker restart cafeplanalto-prometheus
+```
+
+No Prometheus, confirme `up{job="nginx"} = 1` para a coleta do exporter e `nginx_up{job="nginx"} = 1` para a consulta ao Nginx.
+
+### Sonda HTTP na filial
+
+A sonda compartilha a rede do `cliente-carga` e consulta o `/health` da loja pela WAN. Com o laboratório em execução:
+
+```bash
+sudo docker exec clab-cafeplanalto-cliente-carga sh -ec '
+  ip addr replace 172.20.20.20/24 dev eth1
+  ip route replace 172.20.0.0/16 via 172.20.20.1
+  ip route replace 10.0.0.0/30 via 172.20.20.1
+'
+sudo docker run -d --name cafeplanalto-blackbox \
+  --network container:clab-cafeplanalto-cliente-carga \
+  --mount "type=bind,source=$PWD/prometheus/blackbox.yml,target=/config/blackbox.yml,readonly" \
+  prom/blackbox-exporter:v0.27.0 --config.file=/config/blackbox.yml
+sudo docker restart cafeplanalto-prometheus
+```
+
+Em **Query**, confirme `probe_success{job="loja-filial"} = 1`.
+
+### Alertmanager
+
+Com a sonda da filial em execução, suba o Alertmanager. O receptor `laboratorio` permite acompanhar os eventos na interface local.
+
+```bash
+sudo docker run -d --name cafeplanalto-alertmanager \
+  --network clab -p 127.0.0.1:9093:9093 \
+  --mount "type=bind,source=$PWD/prometheus/alertmanager.yml,target=/etc/alertmanager/alertmanager.yml,readonly" \
+  prom/alertmanager:v0.28.1
+```
+
+Se o Prometheus foi criado antes de o arquivo de regras ser adicionado ao comando de inicialização, copie o arquivo para o contêiner. Depois reinicie o Prometheus.
+
+```bash
+sudo docker cp prometheus/alerts.yml cafeplanalto-prometheus:/tmp/cafeplanalto-alerts.yml
+sudo docker restart cafeplanalto-prometheus
+```
+
+Confira a regra `LojaInacessivelPelaFilial` em **Alerts** no Prometheus e abra `http://127.0.0.1:9093` para acompanhar os alertas recebidos.
 
 ## Etapas do trabalho
 

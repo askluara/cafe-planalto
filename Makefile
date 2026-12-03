@@ -13,7 +13,7 @@ up: build
 
 # Configura a interface de dados com o ip do host, preservando os usuários das imagens oficiais.
 zabbix-network:
-	@set -e; for node in zabbix-db:12 zabbix-server:10 zabbix-web:11; do \
+	@set -e; for node in zabbix-db:12 zabbix-server:10 zabbix-web:11 zabbix-agent2:13; do \
 		name=$${node%:*}; octet=$${node#*:}; \
 		pid=$$($(PRIVILEGIO) docker inspect -f '{{.State.Pid}}' "clab-cafeplanalto-$$name"); \
 		test "$$pid" -gt 0; \
@@ -23,6 +23,7 @@ zabbix-network:
 	done
 
 build:
+	$(PRIVILEGIO) docker build -t cafeplanalto/roteador:lab roteador
 	$(PRIVILEGIO) docker build -t cafeplanalto/dns:lab dns
 	$(PRIVILEGIO) docker build -t cafeplanalto/api:lab app
 	$(PRIVILEGIO) docker build -t cafeplanalto/cliente:lab cliente

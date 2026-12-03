@@ -1,0 +1,221 @@
+{
+  "uid": "cafe-slos",
+  "title": "Café Planalto — SLOs",
+  "description": "Metas do ensaio com janela móvel de 30 minutos. O período inicial usa as amostras já coletadas.",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Disponibilidade da filial · meta 99%",
+      "description": "Sondas bem-sucedidas sobre coletas observadas do job. Falhas de coleta contam como falha.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * ((sum(sum_over_time(probe_success{job=\"loja-filial\"}[30m])) or (0 * sum(count_over_time(up{job=\"loja-filial\"}[30m])))) / sum(count_over_time(up{job=\"loja-filial\"}[30m])))",
+          "legendFormat": "Disponibilidade da filial · meta 99%"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Requisições em até 200 ms · meta 95%",
+      "description": "Catálogo e pedidos, incluindo respostas com erro.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * (sum(increase(http_request_duration_seconds_bucket{job=\"loja\",rota=~\"/produtos|/pedidos\",le=\"0.2\"}[30m])) / sum(increase(http_request_duration_seconds_count{job=\"loja\",rota=~\"/produtos|/pedidos\"}[30m])))",
+          "legendFormat": "Requisições em até 200 ms · meta 95%"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Orçamento de indisponibilidade consumido",
+      "description": "100% significa que o orçamento de falhas foi consumido.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 100
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * (1 - ((sum(sum_over_time(probe_success{job=\"loja-filial\"}[30m])) or (0 * sum(count_over_time(up{job=\"loja-filial\"}[30m])))) / sum(count_over_time(up{job=\"loja-filial\"}[30m])))) / 0.01",
+          "legendFormat": "Orçamento de indisponibilidade consumido"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Orçamento de lentidão consumido",
+      "description": "100% significa que o orçamento de requisições lentas foi consumido.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 100
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cafe-prometheus"
+          },
+          "expr": "100 * (1 - (sum(increase(http_request_duration_seconds_bucket{job=\"loja\",rota=~\"/produtos|/pedidos\",le=\"0.2\"}[30m])) / sum(increase(http_request_duration_seconds_count{job=\"loja\",rota=~\"/produtos|/pedidos\"}[30m])))) / 0.05",
+          "legendFormat": "Orçamento de lentidão consumido"
+        }
+      ]
+    }
+  ]
+}

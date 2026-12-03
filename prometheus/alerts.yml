@@ -1,0 +1,10 @@
+groups:
+  - name: loja-filial
+    rules:
+      - alert: LojaInacessivelPelaFilial
+        expr: probe_success{job="loja-filial"} == 0 or up{job="loja-filial"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A sonda da filial falhou ou está indisponível"
