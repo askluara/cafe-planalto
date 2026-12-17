@@ -251,7 +251,7 @@ def main():
     try:
         zbx.call("configuration.import", {
             "format": "yaml",
-            "source": (ROOT / "zabbix/hosts.yaml").read_text(),
+            "source": (ROOT / "observabilidade/zabbix/hosts.yaml").read_text(),
             "rules": {name: {"createMissing": True, "updateExisting": True}
                       for name in ("host_groups", "hosts", "httptests", "triggers")}
                      | {"templateLinkage": {"createMissing": True}},
