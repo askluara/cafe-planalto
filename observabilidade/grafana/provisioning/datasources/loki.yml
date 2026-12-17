@@ -5,4 +5,4 @@ datasources:
     uid: cafe-loki
     type: loki
     access: proxy
-    url: http://cafeplanalto-loki:3100
+    url: http://loki:3100

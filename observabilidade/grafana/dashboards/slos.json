@@ -115,7 +115,7 @@
     },
     {
       "id": 3,
-      "title": "Orçamento de indisponibilidade consumido",
+      "title": "Orçamento de indisponibilidade restante",
       "description": "100% significa que o orçamento de falhas foi consumido.",
       "type": "timeseries",
       "datasource": {
@@ -160,14 +160,14 @@
             "type": "prometheus",
             "uid": "cafe-prometheus"
           },
-          "expr": "100 * (1 - ((sum(sum_over_time(probe_success{job=\"loja-filial\"}[30m])) or (0 * sum(count_over_time(up{job=\"loja-filial\"}[30m])))) / sum(count_over_time(up{job=\"loja-filial\"}[30m])))) / 0.01",
-          "legendFormat": "Orçamento de indisponibilidade consumido"
+          "expr": "100 - 100 * (1 - ((sum(sum_over_time(probe_success{job=\"loja-filial\"}[30m])) or (0 * sum(count_over_time(up{job=\"loja-filial\"}[30m])))) / sum(count_over_time(up{job=\"loja-filial\"}[30m])))) / 0.01",
+          "legendFormat": "Orçamento de indisponibilidade restante"
         }
       ]
     },
     {
       "id": 4,
-      "title": "Orçamento de lentidão consumido",
+      "title": "Orçamento de lentidão restante",
       "description": "100% significa que o orçamento de requisições lentas foi consumido.",
       "type": "timeseries",
       "datasource": {
@@ -212,8 +212,8 @@
             "type": "prometheus",
             "uid": "cafe-prometheus"
           },
-          "expr": "100 * (1 - (sum(increase(http_request_duration_seconds_bucket{job=\"loja\",rota=~\"/produtos|/pedidos\",le=\"0.2\"}[30m])) / sum(increase(http_request_duration_seconds_count{job=\"loja\",rota=~\"/produtos|/pedidos\"}[30m])))) / 0.05",
-          "legendFormat": "Orçamento de lentidão consumido"
+          "expr": "100 - 100 * (1 - (sum(increase(http_request_duration_seconds_bucket{job=\"loja\",rota=~\"/produtos|/pedidos\",le=\"0.2\"}[30m])) / sum(increase(http_request_duration_seconds_count{job=\"loja\",rota=~\"/produtos|/pedidos\"}[30m])))) / 0.05",
+          "legendFormat": "Orçamento de lentidão restante"
         }
       ]
     }

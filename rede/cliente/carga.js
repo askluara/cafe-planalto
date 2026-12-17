@@ -16,16 +16,22 @@ export const options = {
 };
 
 const loja = 'http://loja.cafeplanalto.lab';
+let produtos = [1];
 
 export default function () {
   if (Math.random() < 0.8) {
     const resposta = http.get(loja + '/produtos', { timeout: '5s' });
-    check(resposta, { 'catálogo respondeu 200': (r) => r.status === 200 });
+    if (check(resposta, { 'catálogo respondeu 200': (r) => r.status === 200 })) {
+      const catalogo = resposta.json();
+      if (catalogo.length > 0) {
+        produtos = catalogo.map((produto) => produto.id);
+      }
+    }
     return;
   }
 
   const resposta = http.post(loja + '/pedidos', JSON.stringify({
-    produto_id: Math.floor(Math.random() * 3) + 1,
+    produto_id: produtos[Math.floor(Math.random() * produtos.length)],
     quantidade: 1,
   }), { headers: { 'Content-Type': 'application/json' }, timeout: '5s' });
   check(resposta, { 'pedido respondeu 201': (r) => r.status === 201 });

@@ -1,0 +1,27 @@
+modules:
+  loja_http:
+    prober: http
+    timeout: 5s
+    http:
+      valid_status_codes: [200]
+      follow_redirects: false
+      headers:
+        Host: loja.cafeplanalto.lab
+      fail_if_body_not_matches_regexp:
+        - '"status"\s*:\s*"ok"'
+  loja_dns:
+    prober: dns
+    timeout: 3s
+    dns:
+      transport_protocol: udp
+      query_name: loja.cafeplanalto.lab
+      query_type: A
+      valid_rcodes: [NOERROR]
+      validate_answer_rrs:
+        fail_if_none_matches_regexp:
+          - 'web\.cafeplanalto\.lab\.\s+\d+\s+IN\s+A\s+172\.20\.10\.20'
+  icmp:
+    prober: icmp
+    timeout: 3s
+    icmp:
+      preferred_ip_protocol: ip4

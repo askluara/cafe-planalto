@@ -1,0 +1,23 @@
+local.file_match "loja" {
+  path_targets = [
+    {__path__ = "/logs/api/*-json.log", job = "loja", service = "api"},
+    {__path__ = "/logs/web/*-json.log", job = "loja", service = "web"},
+    {__path__ = "/logs/db/*-json.log", job = "loja", service = "db"},
+  ]
+}
+
+loki.source.file "loja" {
+  targets    = local.file_match.loja.targets
+  forward_to = [loki.process.loja.receiver]
+}
+
+loki.process "loja" {
+  stage.docker {}
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

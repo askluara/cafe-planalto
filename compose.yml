@@ -1,0 +1,107 @@
+name: cafeplanalto-observabilidade
+
+x-agent: &agent
+  image: zabbix/zabbix-agent2:alpine-8.0-latest
+  environment: &agent-env
+    ZBX_SERVER_HOST: 172.20.99.10
+    ZBX_ACTIVE_ALLOW: "false"
+
+services:
+  agent-dns:
+    <<: *agent
+    network_mode: container:clab-cafeplanalto-dns
+    environment:
+      <<: *agent-env
+      ZBX_HOSTNAME: dns
+  agent-web:
+    <<: *agent
+    network_mode: container:clab-cafeplanalto-web
+    environment:
+      <<: *agent-env
+      ZBX_HOSTNAME: web
+  agent-api:
+    <<: *agent
+    network_mode: container:clab-cafeplanalto-api
+    environment:
+      <<: *agent-env
+      ZBX_HOSTNAME: api
+  agent-db:
+    <<: *agent
+    network_mode: container:clab-cafeplanalto-db
+    environment:
+      <<: *agent-env
+      ZBX_HOSTNAME: db
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./observabilidade/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observabilidade/prometheus/alerts.yml:/tmp/cafeplanalto-alerts.yml:ro
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    user: "${CAFE_UID:-65534}:${CAFE_GID:-65534}"
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/tmp/alertmanager]
+    ports: ["127.0.0.1:9093:9093"]
+    volumes:
+      - ${CAFE_ALERTMANAGER_DIR:-./observabilidade/prometheus}:/etc/alertmanager:ro
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.4.2
+    command: [--nginx.scrape-uri=http://clab-cafeplanalto-web/stub_status]
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    pid: host
+    command: [--path.rootfs=/host]
+    volumes:
+      - /:/host:ro,rslave
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    environment:
+      DATA_SOURCE_NAME: postgresql://cafe:cafe-lab@clab-cafeplanalto-db:5432/cafe?sslmode=disable
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    network_mode: container:clab-cafeplanalto-cliente-carga
+    cap_add: [NET_RAW]
+    command: [--config.file=/config/blackbox.yml]
+    volumes:
+      - ./observabilidade/prometheus/blackbox.yml:/config/blackbox.yml:ro
+  grafana:
+    image: grafana/grafana:12.1.0
+    ports: ["127.0.0.1:${CAFE_GRAFANA_PORT:-3002}:3000"]
+    volumes:
+      - ./observabilidade/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilidade/grafana/dashboards:/var/lib/grafana-dashboards:ro
+  loki:
+    image: grafana/loki:3.5.0
+    command: [-config.file=/etc/loki/local-config.yaml]
+    volumes:
+      - ./observabilidade/loki/loki.yml:/etc/loki/local-config.yaml:ro
+  alloy:
+    image: grafana/alloy:v1.9.2
+    command: [run, --storage.path=/var/lib/alloy, /etc/alloy/config.alloy]
+    volumes:
+      - ./observabilidade/loki/config.alloy:/etc/alloy/config.alloy:ro
+      - type: bind
+        source: ${CAFE_API_LOG_DIR:-/var/lib/docker/containers}
+        target: /logs/api
+        read_only: true
+      - type: bind
+        source: ${CAFE_WEB_LOG_DIR:-/var/lib/docker/containers}
+        target: /logs/web
+        read_only: true
+      - type: bind
+        source: ${CAFE_DB_LOG_DIR:-/var/lib/docker/containers}
+        target: /logs/db
+        read_only: true
+
+networks:
+  default:
+    external: true
+    name: clab

@@ -15,4 +15,12 @@ CREATE TABLE pedidos (
 INSERT INTO produtos (nome, preco) VALUES
     ('Café da Chapada 250 g', 34.90),
     ('Café do Planalto 250 g', 39.90),
-    ('Café da Serra 250 g', 44.90);
+    ('Café da Serra 250 g', 44.90),
+    ('Café do Cerrado em grãos 500 g', 64.90),
+    ('Café da Mantiqueira moído 250 g', 46.90),
+    ('Café Descafeinado 250 g', 49.90),
+    ('Café Drip Bag Original — 5 unidades', 28.90),
+    ('Kit Degustação — 3 cafés de 100 g', 59.90);
+
+CREATE ROLE zbx_monitor WITH LOGIN PASSWORD 'zbx-lab';
+GRANT pg_monitor TO zbx_monitor;

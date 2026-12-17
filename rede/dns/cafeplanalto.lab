@@ -1,7 +1,7 @@
 $ORIGIN cafeplanalto.lab.
 $TTL 5
 @ IN SOA dns.cafeplanalto.lab. hostmaster.cafeplanalto.lab. (
-    2 3600 600 86400 5
+    3 3600 600 86400 5
 )
 @             IN NS dns.cafeplanalto.lab.
 r-matriz      IN A 10.0.0.1
@@ -15,3 +15,4 @@ cliente-carga IN A 172.20.20.20
 zabbix-server IN A 172.20.99.10
 zabbix-web    IN A 172.20.99.11
 zabbix-db     IN A 172.20.99.12
+zabbix-agent2 IN A 172.20.99.13

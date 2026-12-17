@@ -4,5 +4,5 @@ datasources:
     uid: cafe-prometheus
     type: prometheus
     access: proxy
-    url: http://cafeplanalto-prometheus:9090
+    url: http://prometheus:9090
     isDefault: true

@@ -6,7 +6,7 @@
     "from": "now-30m",
     "to": "now"
   },
-  "refresh": "30s",
+  "refresh": "5s",
   "panels": [
     {
       "id": 1,
@@ -55,7 +55,14 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "reqps",
+          "links": [
+            {
+              "title": "Abrir logs 500 no intervalo atual",
+              "url": "/d/cafe-red?${__url_time_range}&viewPanel=panel-4",
+            "oneClick": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -66,13 +73,13 @@
             "type": "prometheus",
             "uid": "cafe-prometheus"
           },
-          "expr": "sum(rate(http_requests_total{job=\"loja\",rota=~\"/produtos|/pedidos\",status=~\"5..\"}[5m])) or (0 * sum(rate(http_requests_total{job=\"loja\",rota=~\"/produtos|/pedidos\"}[5m])))"
+          "expr": "sum(rate(http_requests_total{job=\"loja\",rota=~\"/produtos|/pedidos\",status=~\"5..\"}[25s])) or (0 * sum(rate(http_requests_total{job=\"loja\",rota=~\"/produtos|/pedidos\"}[25s])))"
         }
       ]
     },
     {
       "id": 3,
-      "title": "Latência p95 por rota",
+      "title": "Latência p95 interna da API por rota",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -81,7 +88,7 @@
       "gridPos": {
         "x": 0,
         "y": 8,
-        "w": 24,
+        "w": 12,
         "h": 8
       },
       "fieldConfig": {
@@ -103,8 +110,36 @@
       ]
     },
     {
+      "id": 5,
+      "title": "Latência HTTP p95 observada na filial",
+      "description": "Percentil das sondagens HTTP bem-sucedidas ao /health através da WAN, em janela de 30 segundos.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cafe-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.95, (probe_duration_seconds{job=\"loja-filial\"} and (probe_success{job=\"loja-filial\"} == 1))[30s:5s])"
+        }
+      ]
+    },
+    {
       "id": 4,
-      "title": "Logs da API — catálogo e pedidos",
+      "title": "Logs 500 da API no intervalo selecionado",
       "type": "logs",
       "datasource": {
         "type": "loki",
@@ -128,7 +163,7 @@
             "type": "loki",
             "uid": "cafe-loki"
           },
-          "expr": "{job=\"loja\", service=\"api\"} | json | rota=~\"/produtos|/pedidos\"",
+          "expr": "{job=\"loja\", service=\"api\"} | json | rota=~\"/produtos|/pedidos\" | status=500",
           "queryType": "range",
           "maxLines": 100
         }

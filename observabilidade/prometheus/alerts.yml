@@ -1,0 +1,25 @@
+groups:
+  - name: loja-filial
+    rules:
+      - alert: LojaInacessivelPelaFilial
+        expr: probe_success{job="loja-filial"} == 0 or up{job="loja-filial"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A sonda da filial falhou ou está indisponível"
+
+  - name: loja-erros
+    rules:
+      - alert: LojaTaxaDeErrosElevada
+        expr: |
+          (
+            sum(rate(http_requests_total{job="loja",rota=~"/produtos|/pedidos",status=~"5.."}[25s]))
+            /
+            sum(rate(http_requests_total{job="loja",rota=~"/produtos|/pedidos"}[25s]))
+          ) > 0.05
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mais de 5% das requisições de catálogo e pedidos retornaram 5xx"

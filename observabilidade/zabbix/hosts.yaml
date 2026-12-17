@@ -12,6 +12,7 @@ zabbix_export:
         - name: Applications
       httptests:
         - name: 'Loja  - Health'
+          delay: 15s
           steps:
             - name: Health
               url: 'http://172.20.10.20/health'
@@ -22,6 +23,18 @@ zabbix_export:
               timeout: 10s
               required: '"status"\s*:\s*"ok"'
               status_codes: '200'
+            - name: Catálogo
+              url: 'http://172.20.10.20/produtos'
+              required: '"preco"'
+              status_codes: '200'
+            - name: Criar pedido
+              url: 'http://172.20.10.20/pedidos'
+              headers:
+                - name: Content-Type
+                  value: application/json
+              posts: '{"produto_id":1,"quantidade":1}'
+              required: '"id"'
+              status_codes: '201'
     - host: r-filial
       name: r-filial
       templates:
@@ -51,7 +64,20 @@ zabbix_export:
       groups:
         - name: 'Linux servers'
       interfaces:
-        - ip: 127.0.99.1
+        - ip: 172.20.99.1
+          interface_ref: if1
+    - host: r-matriz-snmp
+      name: r-matriz-snmp
+      templates:
+        - name: 'Network Generic Device by SNMP'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - type: SNMP
+          ip: 172.20.99.1
+          port: '161'
+          details:
+            community: cafeplanalto-lab
           interface_ref: if1
     - host: zabbix-agent2
       name: zabbix-agent2
